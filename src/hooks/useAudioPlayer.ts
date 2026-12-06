@@ -34,7 +34,7 @@ export interface UseAudioPlayerOptions {
   playHistory?: Track[];
   initialVolume?: number;
   onVolumeChange?: (volume: number) => void;
-  onTrackPlayed?: (track: Track) => void;
+  onTrackPlayed?: (track: Track, playedAs?: 'song' | 'playlist') => void;
   onQueueSync?: (queue: Track[], currentIndex: number) => void;
 }
 
@@ -271,11 +271,11 @@ export function useAudioPlayer({
   const handleTrackEndedRef = useRef<() => void>(() => {});
 
   const loadAndPlayTrack = useCallback(
-    async (track: Track, startAt = 0) => {
+    async (track: Track, startAt = 0, playedAs?: 'song' | 'playlist') => {
       setPlayerError(null);
       setCurrentTime(startAt);
       setDuration(track.duration ?? 0);
-      onTrackPlayedRef.current?.(track);
+      onTrackPlayedRef.current?.(track, playedAs);
 
       // Keep background audio alive during load/playback (mobile-safe)
       ensureKeepAliveAudio(true);
@@ -786,7 +786,7 @@ export function useAudioPlayer({
       ];
       setQueue(nextQueue);
       setCurrentIndex(insertAt);
-      void loadAndPlayTrack(track, 0);
+      void loadAndPlayTrack(track, 0, 'song');
     },
     [loadAndPlayTrack]
   );
@@ -796,7 +796,7 @@ export function useAudioPlayer({
       setIsShuffled(false);
       setQueue([track]);
       setCurrentIndex(0);
-      void loadAndPlayTrack(track, 0);
+      void loadAndPlayTrack(track, 0, 'song');
       void fetchAndAppendAutoMix(track, true);
     },
     [fetchAndAppendAutoMix, loadAndPlayTrack]
@@ -809,7 +809,7 @@ export function useAudioPlayer({
       setAutoMixSeedTitle(null);
       setIsAutoMixLoading(false);
 
-      let ordered = [...tracks];
+      let ordered: Track[] = tracks.map((t) => ({ ...t, playedAs: 'playlist' as const }));
       let targetIdx = Math.min(Math.max(0, startIndex), ordered.length - 1);
 
       if (shuffleStart) {
@@ -822,7 +822,7 @@ export function useAudioPlayer({
 
       setQueue(ordered);
       setCurrentIndex(targetIdx);
-      void loadAndPlayTrack(ordered[targetIdx], 0);
+      void loadAndPlayTrack(ordered[targetIdx], 0, 'playlist');
 
       // If it's a single-track list and Auto-Mix is enabled, expand into a related mix
       if (ordered.length === 1 && autoMixEnabledRef.current) {
@@ -909,6 +909,11 @@ export function useAudioPlayer({
     setDuration(0);
     ensureKeepAliveAudio(false);
   }, [ensureKeepAliveAudio, stopAllEngines]);
+
+  const generateRelated = useCallback(() => {
+    if (!currentTrackRef.current) return;
+    void fetchAndAppendAutoMix(currentTrackRef.current, false, playHistoryRef.current);
+  }, [fetchAndAppendAutoMix]);
 
   const toggleShuffle = useCallback(() => {
     setIsShuffled((prev) => {
@@ -1084,6 +1089,7 @@ export function useAudioPlayer({
     removeFromQueue,
     moveQueueItem,
     clearQueue,
+    generateRelated,
     togglePlayPause,
     nextTrack,
     prevTrack,

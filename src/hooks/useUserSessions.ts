@@ -118,12 +118,12 @@ export function useUserSessions() {
 
   // Monetized: Play History saving is active only when user has YTM Pro
   const addPlayHistory = useCallback(
-    (track: Track) => {
+    (track: Track, playedAs?: 'song' | 'playlist') => {
       updateActiveSession((s) => {
         if (!shouldRecordHistory(hasProEntitlement(s.entitlement))) return s;
         return {
           ...s,
-          playHistory: recordPlayedTrack(s.playHistory, track, 50),
+          playHistory: recordPlayedTrack(s.playHistory, track, playedAs, 50),
         };
       });
     },

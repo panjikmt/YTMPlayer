@@ -37,9 +37,11 @@ export function removeSearchQuery(
 export function recordPlayedTrack(
   history: Track[],
   track: Track,
+  playedAs?: 'song' | 'playlist',
   maxItems = 50
 ): Track[] {
-  return [track, ...history.filter((t) => t.id !== track.id)].slice(0, maxItems);
+  const entry = { ...track, playedAs };
+  return [entry, ...history.filter((t) => t.id !== track.id)].slice(0, maxItems);
 }
 
 export interface RecommendationSeeds {

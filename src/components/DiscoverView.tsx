@@ -104,16 +104,29 @@ export function DiscoverView({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              {QUICK_SEARCH_TAGS.map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  onClick={() => onQuickSearch(tag)}
-                  className="px-3 py-1.5 rounded-md bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.07] text-xs font-medium text-zinc-300 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {tag}
-                </button>
-              ))}
+              {recommendedTracks.length > 0 ? (
+                recommendedTracks.slice(0, 6).map((track) => (
+                  <button
+                    key={track.id}
+                    type="button"
+                    onClick={() => onPlayTrack(track)}
+                    className="px-3 py-1.5 rounded-md bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.07] text-xs font-medium text-zinc-200 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer truncate max-w-[200px]"
+                  >
+                    {track.title}
+                  </button>
+                ))
+              ) : (
+                QUICK_SEARCH_TAGS.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => onQuickSearch(tag)}
+                    className="px-3 py-1.5 rounded-md bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.07] text-xs font-medium text-zinc-300 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    {tag}
+                  </button>
+                ))
+              )}
             </div>
           </div>
 

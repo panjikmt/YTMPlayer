@@ -8,6 +8,7 @@ export interface Track {
   url: string;
   isLive?: boolean;
   viewCount?: number | null;
+  playedAs?: 'song' | 'playlist';
 }
 
 export interface PlaylistResolution {

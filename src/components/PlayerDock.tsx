@@ -1,6 +1,5 @@
 import {
   Heart,
-  ListMusic,
   Loader2,
   Maximize2,
   Pause,
@@ -32,7 +31,6 @@ interface PlayerDockProps {
   queueCount: number;
   engineMode: PlaybackEngineMode;
   isNowPlayingOpen: boolean;
-  isQueueOpen: boolean;
   onTogglePlayPause: () => void;
   onPrev: () => void;
   onNext: () => void;
@@ -44,7 +42,6 @@ interface PlayerDockProps {
   onCycleRepeat: () => void;
   onToggleLike: (track: Track) => void;
   onToggleNowPlaying: () => void;
-  onToggleQueue: () => void;
 }
 
 export function PlayerDock({
@@ -61,7 +58,6 @@ export function PlayerDock({
   isLiked,
   queueCount,
   isNowPlayingOpen,
-  isQueueOpen,
   onTogglePlayPause,
   onPrev,
   onNext,
@@ -73,7 +69,6 @@ export function PlayerDock({
   onCycleRepeat,
   onToggleLike,
   onToggleNowPlaying,
-  onToggleQueue,
 }: PlayerDockProps) {
   const effectiveDuration = duration > 0 ? duration : currentTrack?.duration || 0;
   const progressPct =
@@ -104,9 +99,9 @@ export function PlayerDock({
         />
       </div>
 
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-3">
         {/* Left: Current track info */}
-        <div className="flex items-center gap-3 min-w-0 w-1/3">
+        <div className="flex items-center gap-3 min-w-0 w-full sm:w-1/3 sm:order-1">
           {currentTrack ? (
             <>
               <button
@@ -135,7 +130,7 @@ export function PlayerDock({
                 type="button"
                 onClick={() => onToggleLike(currentTrack)}
                 aria-label={isLiked ? `Unlike ${currentTrack.title}` : `Like ${currentTrack.title}`}
-                className={`hidden sm:flex p-2 rounded-md transition-colors cursor-pointer ${
+                className={`flex p-2 rounded-md transition-colors cursor-pointer ${
                   isLiked ? 'text-[#FF2E4C]' : 'text-zinc-400 hover:text-white'
                 }`}
               >
@@ -156,13 +151,13 @@ export function PlayerDock({
         </div>
 
         {/* Center: Transport controls */}
-        <div className="flex flex-col items-center justify-center gap-1">
+        <div className="flex flex-col items-center justify-center gap-1 sm:order-2 w-full sm:w-1/3">
           <div className="flex items-center gap-1.5 sm:gap-3">
             <button
               type="button"
               onClick={onToggleShuffle}
               aria-label={isShuffled ? 'Disable shuffle' : 'Enable shuffle'}
-              className={`hidden sm:flex p-2 rounded-md transition-colors cursor-pointer ${
+              className={`flex p-2 rounded-md transition-colors cursor-pointer ${
                 isShuffled ? 'text-[#FF2E4C]' : 'text-zinc-400 hover:text-white'
               }`}
             >
@@ -208,7 +203,7 @@ export function PlayerDock({
               type="button"
               onClick={onCycleRepeat}
               aria-label={`Repeat mode: ${repeatMode}`}
-              className={`hidden sm:flex p-2 rounded-md transition-colors cursor-pointer ${
+              className={`flex p-2 rounded-md transition-colors cursor-pointer ${
                 repeatMode !== 'off' ? 'text-[#FF2E4C]' : 'text-zinc-400 hover:text-white'
               }`}
             >
@@ -220,7 +215,7 @@ export function PlayerDock({
             </button>
           </div>
 
-          <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-mono-tabular text-zinc-400">
+          <div className="flex items-center gap-1.5 text-[11px] font-mono-tabular text-zinc-400">
             <span>{formatDuration(currentTime, false)}</span>
             <span aria-hidden="true">/</span>
             <span>
@@ -229,13 +224,13 @@ export function PlayerDock({
           </div>
         </div>
 
-        {/* Right: Speed, Volume, Queue, Stage */}
-        <div className="flex items-center justify-end gap-1.5 sm:gap-2 w-1/3">
+        {/* Right: Speed, Volume, Stage */}
+        <div className="flex items-center justify-end gap-1.5 sm:gap-2 w-full sm:w-1/3 sm:order-3">
           <button
             type="button"
             onClick={onCyclePlaybackRate}
             aria-label={`Playback speed ${playbackRate}x`}
-            className="hidden md:inline-flex px-2 py-1 rounded text-xs font-mono-tabular text-zinc-300 hover:text-white hover:bg-white/[0.06] whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex px-2 py-1 rounded text-xs font-mono-tabular text-zinc-300 hover:text-white hover:bg-white/[0.06] whitespace-nowrap shrink-0 cursor-pointer"
           >
             {playbackRate}x
           </button>
@@ -268,20 +263,6 @@ export function PlayerDock({
               className="studio-range w-full h-1"
             />
           </div>
-
-          <button
-            type="button"
-            onClick={onToggleQueue}
-            aria-label="Toggle playback queue"
-            className={`p-2 rounded-md transition-colors flex items-center gap-1 cursor-pointer ${
-              isQueueOpen ? 'text-[#FF2E4C] bg-white/[0.06]' : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            <ListMusic className="w-4 h-4" />
-            {queueCount > 0 ? (
-              <span className="text-[11px] font-mono-tabular">{queueCount}</span>
-            ) : null}
-          </button>
 
           <button
             type="button"

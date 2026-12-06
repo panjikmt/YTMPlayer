@@ -609,7 +609,7 @@ export default function App() {
         onPlayAtIndex={player.playAtIndex}
         onMoveItem={player.moveQueueItem}
         onRemoveItem={player.removeFromQueue}
-        onClearQueue={player.clearQueue}
+        onGenerate={player.generateRelated}
       />
 
       {/* Floating PWA Install Button (shown only when not installed as PWA) */}
@@ -651,7 +651,6 @@ export default function App() {
         queueCount={player.queue.length}
         engineMode={player.engineMode}
         isNowPlayingOpen={isNowPlayingOpen}
-        isQueueOpen={isQueueOpen}
         onTogglePlayPause={player.togglePlayPause}
         onPrev={player.prevTrack}
         onNext={player.nextTrack}
@@ -665,7 +664,6 @@ export default function App() {
         onToggleNowPlaying={() => {
           if (player.currentTrack) setIsNowPlayingOpen((o) => !o);
         }}
-        onToggleQueue={() => setIsQueueOpen((o) => !o)}
       />
 
       <SettingsEqModal

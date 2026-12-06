@@ -55,7 +55,7 @@ interface NowPlayingDrawerProps {
   onPlayAtIndex: (index: number) => void;
   onMoveItem: (from: number, to: number) => void;
   onRemoveItem: (index: number) => void;
-  onClearQueue: () => void;
+  onGenerate: () => void;
 }
 
 export function NowPlayingDrawer({
@@ -88,7 +88,7 @@ export function NowPlayingDrawer({
   onPlayAtIndex,
   onMoveItem,
   onRemoveItem,
-  onClearQueue,
+  onGenerate,
 }: NowPlayingDrawerProps) {
   const [lyrics, setLyrics] = useState<LyricsPayload>({ synced: [], plain: null });
   const [lyricsLoading, setLyricsLoading] = useState(false);
@@ -98,6 +98,7 @@ export function NowPlayingDrawer({
   useEffect(() => {
     if (!track || !isOpen) return;
     let cancelled = false;
+    setLyrics({ synced: [], plain: null });
     setLyricsLoading(true);
     fetch(
       `/api/lyrics?title=${encodeURIComponent(track.title)}&artist=${encodeURIComponent(
@@ -123,12 +124,6 @@ export function NowPlayingDrawer({
   }, [track, isOpen]);
 
   const activeLyricIndex = findActiveLyricIndex(lyrics.synced, currentTime);
-
-  useEffect(() => {
-    if (activeLyricRef.current) {
-      activeLyricRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-  }, [activeLyricIndex]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -218,23 +213,13 @@ export function NowPlayingDrawer({
       </div>
 
       <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6">
-        <div className="max-w-6xl mx-auto grid lg:grid-cols-12 gap-8 items-start">
-          {/* Desktop/tab: playlist on the left */}
-          <div className="lg:col-span-4 xl:col-span-4 rounded-xl border border-white/[0.08] bg-[#111318] p-5 min-h-[400px] flex flex-col">
+        <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Playlist on the left */}
+          <div className="col-span-1 lg:col-span-4 xl:col-span-4 rounded-xl border border-white/[0.08] bg-[#111318] p-5 min-h-[400px] flex flex-col">
             <div className="flex items-center justify-between pb-3 border-b border-white/[0.06] mb-3">
               <div className="flex items-center gap-2">
                 <ListMusic className="w-4 h-4 text-[#FF2E4C]" />
                 <h3 className="text-sm font-display font-semibold text-white">Playlist</h3>
-              </div>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={onClearQueue}
-                  aria-label="Clear queue"
-                  className="p-1.5 text-zinc-400 hover:text-red-400 rounded hover:bg-white/[0.06] cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
               </div>
             </div>
 
@@ -323,15 +308,27 @@ export function NowPlayingDrawer({
                 })
               )}
             </div>
+
+            {queue.length > 0 ? (
+              <button
+                type="button"
+                onClick={onGenerate}
+                aria-label="Generate related songs"
+                className="mt-2 w-full py-2 rounded-lg border border-[#FF2E4C]/50 bg-[#FF2E4C]/10 text-[#FF2E4C] text-xs font-medium hover:bg-[#FF2E4C]/20 transition-colors cursor-pointer flex items-center justify-center gap-2"
+              >
+                <Radio className="w-3.5 h-3.5" />
+                <span>Generate related songs</span>
+              </button>
+            ) : null}
           </div>
 
-          {/* Desktop/tab: now playing on the right */}
-          <div className="lg:col-span-8 xl:col-span-8 space-y-6">
+          {/* Now playing on the right */}
+          <div className="col-span-1 lg:col-span-8 xl:col-span-8 space-y-6">
             <div className="rounded-xl border border-white/[0.08] bg-[#12141A] p-6 flex flex-col items-center">
               <ArtworkImage
                 src={track.thumbnail}
                 alt={track.title}
-                className="w-64 h-64 sm:w-80 sm:h-80 rounded-xl shadow-2xl"
+                className="w-48 h-48 sm:w-64 sm:h-64 lg:w-80 lg:h-80 rounded-xl shadow-2xl"
               />
               <canvas
                 ref={canvasRef}
@@ -348,7 +345,7 @@ export function NowPlayingDrawer({
               </div>
             ) : null}
 
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-4">
               <div className="min-w-0">
                 <h2 className="text-xl sm:text-2xl font-display font-bold text-white leading-snug">
                   {track.title}
@@ -403,8 +400,8 @@ export function NowPlayingDrawer({
                 className="studio-range w-full h-1 block mb-4"
               />
 
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={onToggleShuffle}

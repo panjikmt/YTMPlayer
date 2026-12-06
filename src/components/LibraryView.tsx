@@ -1,10 +1,7 @@
-import { useState } from 'react';
 import {
   Crown,
-  FolderPlus,
   Heart,
   History,
-  ListMusic,
   Lock,
   Play,
   Shuffle,
@@ -67,9 +64,6 @@ export function LibraryView({
   onPlayNext,
   onSaveToPlaylist,
 }: LibraryViewProps) {
-  const [newPlaylistName, setNewPlaylistName] = useState('');
-  const [tab, setTab] = useState<'playlists' | 'history'>('playlists');
-
   const selectedPlaylist = userPlaylists.find((p) => p.id === selectedPlaylistId) || null;
 
   if (mode === 'liked') {
@@ -264,122 +258,6 @@ export function LibraryView({
           </p>
         </div>
 
-        <div className="flex items-center gap-1 p-1 rounded-lg bg-[#14171F] border border-white/[0.07] self-start">
-          <button
-            type="button"
-            onClick={() => setTab('playlists')}
-            className={`px-3.5 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              tab === 'playlists' ? 'bg-white/[0.12] text-white' : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            <ListMusic className="w-3.5 h-3.5" />
-            <span>Playlists ({userPlaylists.length})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('history')}
-            className={`px-3.5 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              tab === 'history' ? 'bg-white/[0.12] text-white' : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            <History className="w-3.5 h-3.5" />
-            <span>History ({historyTracks.length})</span>
-          </button>
-        </div>
-      </div>
-
-      {tab === 'playlists' ? (
-        <div className="space-y-6">
-          {!isPro ? (
-            <div className="rounded-xl border border-white/[0.08] bg-[#12141A] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-start gap-3">
-                <Lock className="w-4 h-4 text-[#FF2E4C] shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-sm font-display font-semibold text-white">
-                    Save Custom &amp; YouTube Playlists with YTM Pro
-                  </p>
-                  <p className="text-xs text-zinc-400 mt-1">
-                    Reading and playing YouTube playlists via Link &amp; Playlist is always free.
-                    Upgrade via Google Play to save playlists to your library.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => onRequestUpgrade('save_playlist')}
-                className="h-9 px-4 rounded-lg bg-[#FF2E4C] hover:bg-[#e62642] text-white text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Crown className="w-3.5 h-3.5" />
-                <span>Unlock YTM Pro</span>
-              </button>
-            </div>
-          ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!newPlaylistName.trim()) return;
-                onCreatePlaylist(newPlaylistName.trim());
-                setNewPlaylistName('');
-              }}
-              className="flex gap-2.5 max-w-md"
-            >
-              <input
-                type="text"
-                value={newPlaylistName}
-                onChange={(e) => setNewPlaylistName(e.target.value)}
-                placeholder="Create a new playlist..."
-                aria-label="New playlist name"
-                className="flex-1 h-10 px-3.5 rounded-lg bg-[#14171F] border border-white/[0.09] text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#FF2E4C]/70"
-              />
-              <button
-                type="submit"
-                disabled={!newPlaylistName.trim()}
-                className="h-10 px-4 rounded-lg bg-[#FF2E4C] hover:bg-[#e62642] disabled:opacity-45 text-white text-sm font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <FolderPlus className="w-4 h-4" />
-                <span>Create</span>
-              </button>
-            </form>
-          )}
-
-          {userPlaylists.length === 0 ? (
-            <div className="rounded-xl border border-white/[0.08] bg-[#111318] p-10 text-center">
-              <ListMusic className="w-8 h-8 text-zinc-600 mx-auto" />
-              <p className="mt-3 text-sm text-zinc-300">No saved playlists yet.</p>
-              <p className="mt-1 text-xs text-zinc-500">
-                {isPro
-                  ? 'Create one above or save an auto-read YouTube playlist.'
-                  : 'Upgrade to YTM Pro to create and save playlists.'}
-              </p>
-            </div>
-          ) : (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {userPlaylists.map((pl) => (
-                <button
-                  key={pl.id}
-                  type="button"
-                  onClick={() => onSelectPlaylist(pl.id)}
-                  className="text-left rounded-xl border border-white/[0.08] bg-[#12141A] hover:bg-[#171A22] p-4 flex items-center gap-4 transition-colors cursor-pointer"
-                >
-                  <ArtworkImage
-                    src={pl.tracks[0]?.thumbnail}
-                    alt={pl.name}
-                    className="w-16 h-16 rounded-lg shrink-0"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-sm font-display font-semibold text-white truncate">
-                      {pl.name}
-                    </h3>
-                    <p className="text-xs text-zinc-400 mt-1 font-mono-tabular">
-                      {pl.tracks.length} {pl.tracks.length === 1 ? 'track' : 'tracks'}
-                    </p>
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      ) : (
         <div className="space-y-3">
           {!isPro ? (
             <div className="rounded-xl border border-white/[0.08] bg-[#12141A] p-8 text-center space-y-3">
@@ -429,6 +307,7 @@ export function LibraryView({
                       isCurrent={currentTrackId === track.id}
                       isPlaying={isPlaying}
                       isLiked={likedIds.has(track.id)}
+                      playedAs={track.playedAs}
                       onPlay={onPlayTrack}
                       onStartMix={onStartMix}
                       onTogglePlayPause={onTogglePlayPause}
@@ -443,7 +322,7 @@ export function LibraryView({
             </>
           )}
         </div>
-      )}
+      </div>
     </div>
   );
 }

@@ -17,6 +17,7 @@ interface TrackRowProps {
   onStartMix?: (track: Track) => void;
   onSaveToPlaylist?: (track: Track) => void;
   showDownload?: boolean;
+  playedAs?: 'song' | 'playlist';
 }
 
 export function TrackRow({
@@ -33,6 +34,7 @@ export function TrackRow({
   onStartMix,
   onSaveToPlaylist,
   showDownload = true,
+  playedAs,
 }: TrackRowProps) {
   const viewsText = formatViewCount(track.viewCount);
   const durationText = formatDuration(track.duration, track.isLive);
@@ -95,6 +97,11 @@ export function TrackRow({
 
         <div className="mt-0.5 flex items-center gap-1.5 text-xs text-zinc-400 truncate">
           <span className="truncate">{track.artist}</span>
+          {playedAs && (
+            <span className="px-1.5 py-0.5 rounded bg-[#14171F] border border-white/[0.08] text-[10px] font-medium text-zinc-300 shrink-0">
+              {playedAs === 'playlist' ? 'Playlist' : 'Song'}
+            </span>
+          )}
           {viewsText ? (
             <>
               <span aria-hidden="true">·</span>
