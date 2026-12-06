@@ -305,6 +305,7 @@ export function useUserSessions() {
     removeTrackFromPlaylist,
     setSessionQueue,
     setAutoMixEnabled,
+    updateActiveSession,
     switchUser,
     createUserProfile,
     deleteUserProfile,

@@ -136,6 +136,7 @@ export interface UserSessionData {
   queue: Track[];
   currentIndex: number;
   autoMixEnabled: boolean;
+  volume: number;
   entitlement?: BillingEntitlement | null;
 }
 

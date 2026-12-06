@@ -1,12 +1,11 @@
 import { Clock, Crown, ListMusic, Lock, Play, Radio, RefreshCw, X } from 'lucide-react';
 import {
-  CURATED_MIXES,
   EXAMPLE_PLAYLIST_URL,
   HERO_CONSOLE_IMAGE,
   QUICK_SEARCH_TAGS,
   STARTER_TRACKS,
 } from '../data/curated';
-import type { CuratedMix, SearchHistoryEntry, Track } from '../shared/types';
+import type { SearchHistoryEntry, Track } from '../shared/types';
 import type { MonetizedFeature } from '../utils/monetization';
 import { ArtworkImage } from './ArtworkImage';
 import { TrackRow } from './TrackRow';
@@ -25,7 +24,6 @@ interface DiscoverViewProps {
   currentTrackId?: string;
   isPlaying: boolean;
   likedIds: Set<string>;
-  onSelectMix: (mix: CuratedMix) => void;
   onQuickSearch: (query: string) => void;
   onLoadExamplePlaylist: (url: string) => void;
   onPlayTrack: (track: Track) => void;
@@ -52,7 +50,6 @@ export function DiscoverView({
   currentTrackId,
   isPlaying,
   likedIds,
-  onSelectMix,
   onQuickSearch,
   onLoadExamplePlaylist,
   onPlayTrack,
@@ -64,8 +61,7 @@ export function DiscoverView({
   onPlayNext,
   onSaveToPlaylist,
 }: DiscoverViewProps) {
-  const featuredTracks =
-    isPro && recentHistory.length > 0 ? recentHistory.slice(0, 6) : STARTER_TRACKS;
+  const featuredTracks = recentHistory.length > 0 ? recentHistory.slice(0, 6) : STARTER_TRACKS;
   const hasSessionActivity = recentHistory.length > 0 || searchHistory.length > 0;
 
   return (
@@ -285,55 +281,14 @@ export function DiscoverView({
         </section>
       ) : null}
 
-      {/* Curated Live Mixes */}
-      <section>
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h2 className="text-lg font-display font-semibold text-white">Curated Radio &amp; Mixes</h2>
-            <p className="text-xs text-zinc-400 mt-0.5">
-              Click any session to fetch live YouTube tracks with yt-dlp
-            </p>
-          </div>
-        </div>
-
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {CURATED_MIXES.map((mix) => (
-            <button
-              key={mix.id}
-              type="button"
-              onClick={() => onSelectMix(mix)}
-              className="group text-left rounded-xl border border-white/[0.08] bg-[#12141A] hover:bg-[#171A22] p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF2E4C] cursor-pointer"
-            >
-              <div className="relative aspect-square rounded-lg overflow-hidden mb-3.5">
-                <ArtworkImage
-                  src={mix.coverImage}
-                  alt={mix.title}
-                  className="w-full h-full transition-transform duration-300 group-hover:scale-[1.03]"
-                />
-                <span className="absolute bottom-3 right-3 w-10 h-10 rounded-full bg-[#FF2E4C] text-white flex items-center justify-center shadow-lg opacity-95 group-hover:scale-105 transition-transform">
-                  <Play className="w-4 h-4 fill-white ml-0.5" />
-                </span>
-              </div>
-
-              <div className="min-w-0">
-                <h3 className="text-sm font-display font-semibold text-white truncate">
-                  {mix.title}
-                </h3>
-                <p className="text-xs text-zinc-400 mt-1 line-clamp-1">{mix.subtitle}</p>
-              </div>
-            </button>
-          ))}
-        </div>
-      </section>
-
       {/* Live Stations / Recently Played */}
       <section>
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <Radio className="w-4 h-4 text-[#FF2E4C]" />
-            <h2 className="text-lg font-display font-semibold text-white">
-              {isPro && recentHistory.length > 0 ? 'Recently Played' : '24/7 Music Streams'}
-            </h2>
+              <h2 className="text-lg font-display font-semibold text-white">
+                Recently Played
+              </h2>
           </div>
 
           <button

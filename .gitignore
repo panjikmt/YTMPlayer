@@ -10,3 +10,4 @@ coverage/
 bin/
 
 /.aistudio
+*.zip

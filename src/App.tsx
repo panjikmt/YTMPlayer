@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Trash2, UserPlus, Users, X } from 'lucide-react';
+import { Check, Smartphone, Trash2, UserPlus, Users, X } from 'lucide-react';
 import type {
   ActiveNavView,
-  CuratedMix,
   PlaylistResolution,
   RecommendationResponse,
   Track,
@@ -12,6 +11,7 @@ import {
   canUsePersonalizedDiscover,
   type MonetizedFeature,
 } from './utils/monetization';
+import { usePWAInstall } from './hooks/usePWAInstall';
 import { buildRecommendationSeeds } from './utils/recommendations';
 import { parseYouTubeInput } from './utils/youtubeUrl';
 import { useAudioPlayer } from './hooks/useAudioPlayer';
@@ -64,6 +64,7 @@ export default function App() {
     removeTrackFromPlaylist,
     setSessionQueue,
     setAutoMixEnabled,
+    updateActiveSession,
     switchUser,
     createUserProfile,
     deleteUserProfile,
@@ -88,9 +89,6 @@ export default function App() {
   const [saveModalTracks, setSaveModalTracks] = useState<Track[] | null>(null);
   const [newModalPlaylistName, setNewModalPlaylistName] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  const videoSlotRef = useRef<HTMLDivElement | null>(null);
-  const ytHostWrapRef = useRef<HTMLDivElement | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -120,9 +118,16 @@ export default function App() {
     initialQueue: activeSession.queue,
     initialIndex: activeSession.currentIndex,
     autoMixEnabled: activeSession.autoMixEnabled,
+    playHistory: activeSession.playHistory,
+    initialVolume: activeSession.volume,
+    onVolumeChange: (volume) => {
+      updateActiveSession((s) => ({ ...s, volume }));
+    },
     onTrackPlayed: addPlayHistory,
     onQueueSync: setSessionQueue,
   });
+
+  const pwaInstall = usePWAInstall();
 
   const likedIds = useMemo(
     () => new Set(activeSession.likedTracks.map((t) => t.id)),
@@ -226,59 +231,13 @@ export default function App() {
       body: JSON.stringify({ token }),
     })
       .then((res) => res.json())
-      .then((data: { valid?: boolean }) => {
-        if (!cancelled && data.valid === false) {
-          setEntitlement(null);
-        }
+      .then(() => {
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [activeSession.userId, activeSession.entitlement?.token, setEntitlement]);
-
-  // Position the persistent YouTube IFrame container over videoSlotRef when Video Stage is active,
-  // or keep it tiny in corner (still mounted and un-hidden!) for uninterrupted background audio playback.
-  useEffect(() => {
-    const updateIframeGeometry = () => {
-      const wrap = ytHostWrapRef.current;
-      if (!wrap) return;
-      const showVideo =
-        player.engineMode === 'iframe' &&
-        player.stageMode === 'video' &&
-        isNowPlayingOpen &&
-        videoSlotRef.current;
-
-      if (showVideo && videoSlotRef.current) {
-        const rect = videoSlotRef.current.getBoundingClientRect();
-        wrap.style.position = 'fixed';
-        wrap.style.left = `${rect.left}px`;
-        wrap.style.top = `${rect.top}px`;
-        wrap.style.width = `${rect.width}px`;
-        wrap.style.height = `${rect.height}px`;
-        wrap.style.opacity = '1';
-        wrap.style.pointerEvents = 'auto';
-        wrap.style.zIndex = '42';
-      } else {
-        wrap.style.position = 'fixed';
-        wrap.style.left = '0px';
-        wrap.style.top = '0px';
-        wrap.style.width = '2px';
-        wrap.style.height = '2px';
-        wrap.style.opacity = '0.001';
-        wrap.style.pointerEvents = 'none';
-        wrap.style.zIndex = '-1';
-      }
-    };
-
-    updateIframeGeometry();
-    window.addEventListener('resize', updateIframeGeometry);
-    window.addEventListener('scroll', updateIframeGeometry, true);
-    return () => {
-      window.removeEventListener('resize', updateIframeGeometry);
-      window.removeEventListener('scroll', updateIframeGeometry, true);
-    };
-  }, [player.engineMode, player.stageMode, isNowPlayingOpen]);
+  }, [activeSession.userId, activeSession.entitlement?.token]);
 
   // Global keyboard shortcuts (Space, M, N, P, Q, ArrowLeft/Right)
   useEffect(() => {
@@ -351,12 +310,13 @@ export default function App() {
         if (!res.ok) throw new Error(data.error || 'Could not resolve YouTube URL');
         setPlaylistResolution(data);
 
-        // If it's a single link, immediately play and auto-mix related tracks when enabled
-        if (data.kind === 'single' && data.tracks.length > 0) {
-          player.playTrackNow(data.tracks[0]);
-          showToast(`Playing: ${data.tracks[0].title}`);
-        } else if (data.kind === 'playlist') {
+        // Load/resolve only — never auto-play or replace the current playlist.
+        // Pasting a YouTube link in search/command bar must only load results so the
+        // user decides what to play (Play All / click a track / Start mix).
+        if (data.kind === 'playlist') {
           showToast(`Loaded ${data.tracks.length} tracks from playlist`);
+        } else if (data.tracks.length > 0) {
+          showToast(`Loaded ${data.tracks[0].title}`);
         }
       } catch (err) {
         setPlaylistError(err instanceof Error ? err.message : 'Could not load URL');
@@ -364,7 +324,7 @@ export default function App() {
         setPlaylistLoading(false);
       }
     },
-    [player, showToast]
+    [showToast]
   );
 
   const handleSubmitCommand = useCallback(
@@ -377,14 +337,6 @@ export default function App() {
       }
     },
     [executeResolveUrl, executeSearch]
-  );
-
-  const handleSelectMix = useCallback(
-    async (mix: CuratedMix) => {
-      setCommandQuery(mix.query);
-      await executeSearch(mix.query);
-    },
-    [executeSearch]
   );
 
   const handleStartMix = useCallback(
@@ -411,15 +363,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#0A0B0E] text-[#F4F5F7] flex">
-      {/* Persistent YouTube IFrame container kept mounted for seamless Audio/Video & background play */}
-      <div
-        ref={ytHostWrapRef}
-        aria-hidden={!(player.engineMode === 'iframe' && player.stageMode === 'video' && isNowPlayingOpen)}
-        className="overflow-hidden rounded-xl"
-      >
-        <div ref={player.ytContainerRef} className="w-full h-full" />
-      </div>
-
       <Sidebar
         activeView={activeView}
         onNavigate={(view) => {
@@ -479,7 +422,6 @@ export default function App() {
               currentTrackId={player.currentTrack?.id}
               isPlaying={player.isPlaying}
               likedIds={likedIds}
-              onSelectMix={handleSelectMix}
               onQuickSearch={(q) => {
                 setCommandQuery(q);
                 void executeSearch(q);
@@ -642,17 +584,57 @@ export default function App() {
         track={player.currentTrack}
         isPlaying={player.isPlaying}
         currentTime={player.currentTime}
-        engineMode={player.engineMode}
-        stageMode={player.stageMode}
+        duration={player.duration}
+        volume={player.volume}
+        isMuted={player.isMuted}
+        playbackRate={player.playbackRate}
+        repeatMode={player.repeatMode}
+        isShuffled={player.isShuffled}
         isLiked={player.currentTrack ? likedIds.has(player.currentTrack.id) : false}
+        queue={player.queue}
+        currentIndex={player.currentIndex}
         analyserRef={player.analyserRef}
-        videoSlotRef={videoSlotRef}
         playerError={player.playerError}
         onClose={() => setIsNowPlayingOpen(false)}
-        onSwitchStageMode={player.switchStageMode}
-        onToggleLike={toggleLikeTrack}
+        onTogglePlayPause={player.togglePlayPause}
+        onPrev={player.prevTrack}
+        onNext={player.nextTrack}
         onSeek={player.seekTo}
+        onVolumeChange={player.setVolume}
+        onToggleMute={player.toggleMute}
+        onCyclePlaybackRate={cyclePlaybackRate}
+        onToggleShuffle={player.toggleShuffle}
+        onCycleRepeat={player.cycleRepeat}
+        onToggleLike={toggleLikeTrack}
+        onPlayAtIndex={player.playAtIndex}
+        onMoveItem={player.moveQueueItem}
+        onRemoveItem={player.removeFromQueue}
+        onClearQueue={player.clearQueue}
       />
+
+      {/* Floating PWA Install Button (shown only when not installed as PWA) */}
+      {!pwaInstall.isInstalled && (
+        <div className="fixed bottom-26 right-4 z-[60]">
+          {pwaInstall.isInstallable ? (
+            <button
+              type="button"
+              onClick={() => void pwaInstall.install()}
+              aria-label="Install YTM Player App"
+              className="w-10 h-10 rounded-full bg-[#FF2E4C] text-white flex items-center justify-center shadow-lg hover:bg-[#e62642] transition-colors cursor-pointer"
+            >
+              <Smartphone className="w-5 h-5" />
+            </button>
+          ) : pwaInstall.isIOS ? (
+            <button
+              type="button"
+              aria-label="Install on iOS"
+              className="w-10 h-10 rounded-full bg-[#FF2E4C]/20 text-[#FF2E4C] flex items-center justify-center shadow-lg hover:bg-[#FF2E4C]/30 transition-colors cursor-pointer"
+            >
+              <Smartphone className="w-5 h-5" />
+            </button>
+          ) : null}
+        </div>
+      )}
 
       <PlayerDock
         currentTrack={player.currentTrack}
@@ -668,7 +650,6 @@ export default function App() {
         isLiked={player.currentTrack ? likedIds.has(player.currentTrack.id) : false}
         queueCount={player.queue.length}
         engineMode={player.engineMode}
-        stageMode={player.stageMode}
         isNowPlayingOpen={isNowPlayingOpen}
         isQueueOpen={isQueueOpen}
         onTogglePlayPause={player.togglePlayPause}
@@ -685,13 +666,6 @@ export default function App() {
           if (player.currentTrack) setIsNowPlayingOpen((o) => !o);
         }}
         onToggleQueue={() => setIsQueueOpen((o) => !o)}
-        onToggleStageMode={() => {
-          const next = player.stageMode === 'video' ? 'audio' : 'video';
-          player.switchStageMode(next);
-          if (next === 'video' && player.currentTrack) {
-            setIsNowPlayingOpen(true);
-          }
-        }}
       />
 
       <SettingsEqModal

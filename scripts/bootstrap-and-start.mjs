@@ -397,7 +397,11 @@ export async function runBootstrap(argv = process.argv.slice(2)) {
 
   ensureEnvAndDirectories(rootDir);
   ensureNodePackages(rootDir);
-  await ensureYtDlp(rootDir);
+  try {
+    await ensureYtDlp(rootDir);
+  } catch (err) {
+    warn(`yt-dlp could not be initialized (${err instanceof Error ? err.message : err}). Server will still start, but audio streaming may be unavailable until yt-dlp is installed.`);
+  }
   await ensureFfmpeg(rootDir);
   ensureProductionBuild(rootDir, skipBuild);
 

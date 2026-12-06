@@ -1,134 +1,122 @@
-# Panduan Instalasi & Deployment — YTM Player
+# Installation & Deployment Guide — YTM Player
 
-Dokumen ini menjelaskan cara menginstal, menjalankan, dan mengelola **YTM Player** di komputer lokal maupun server VPS/Cloud (termasuk dengan **PM2**).
+This document explains how to install, run, and manage **YTM Player** on a local machine or a VPS/Cloud server, including with **PM2**.
 
----
+## 1. Minimum Requirements
 
-## 1. Prasyarat Minimum
+Make sure the machine/server has the following installed:
 
-Pastikan di mesin/server Anda sudah terpasang:
-- **Node.js v18 atau lebih baru** (disarankan v20 / v22 LTS) beserta **npm**.
-- Koneksi internet pada saat startup pertama (untuk mengunduh dependensi npm, binary `yt-dlp`, dan `ffmpeg` statis bila belum tersedia di sistem).
+- **Node.js v18 or newer** (recommended v20 / v22 LTS) with **npm**
+- Internet connection on first startup (to download npm dependencies, the `yt-dlp` binary, and the static `ffmpeg` binary if not present on the system)
 
-> **Catatan:** Anda **tidak perlu** menginstal Python atau `yt-dlp` secara manual. Jika belum ada di sistem, skrip startup `npm start` akan mendeteksi sistem operasi & arsitektur lalu mengunduh binary standalone (`yt-dlp_linux`, `yt-dlp_linux_aarch64`, `yt-dlp_macos`, atau `yt-dlp.exe`) secara otomatis ke folder `./bin/`.
+> **Note:** You do **not** need to install Python or `yt-dlp` manually. If they are missing, the `npm start` startup script detects the operating system and architecture, then downloads the standalone binary (`yt-dlp_linux`, `yt-dlp_linux_aarch64`, `yt-dlp_macos`, or `yt-dlp.exe`) automatically to `./bin/`.
 
----
+## 2. Quick Start (Automatic Requirements Check & Install)
 
-## 2. Quick Start (Otomatis Cek & Instal Requirements)
-
-Masuk ke direktori proyek, lalu jalankan langsung:
+Enter the project directory and run:
 
 ```bash
 npm start
 ```
 
-Saat dijalankan, `npm start` (`scripts/bootstrap-and-start.mjs`) otomatis melakukan langkah-langkah berikut secara berurutan:
+When executed, `npm start` (`scripts/bootstrap-and-start.mjs`) automatically performs the following steps in order:
 
-1. **Verifikasi Node.js**: Memastikan versi Node.js minimal `v18+`.
-2. **Inisialisasi `.env` & Folder Data**: Membuat file `.env` dari `.env.example` (jika `.env` belum ada) serta menyiapkan folder `./bin/` dan `./.ytm-data/`.
-3. **Cek & Instal Paket npm**: Memeriksa kelengkapan `node_modules` (termasuk `express`, `vite`, `react`, `tsx`, dll). Jika ada yang belum terpasang, otomatis menjalankan `npm ci` / `npm install`.
-4. **Cek & Unduh `yt-dlp`**: Memeriksa `./bin/yt-dlp` atau `yt-dlp` global di `PATH`. Jika tidak ada, otomatis mengunduh rilis resmi terbaru dari GitHub ke `./bin/` (memilih binary standalone bila Python tidak terpasang).
-5. **Cek & Unduh `ffmpeg`**: Memeriksa `./bin/ffmpeg` atau `ffmpeg` di `PATH`. Jika belum ada, otomatis mencoba mengunduh binary statis `ffmpeg` untuk konversi download MP3 (opsional; streaming audio tetap berjalan tanpa `ffmpeg`).
-6. **Build Frontend Produksi**: Memeriksa apakah `dist/index.html` belum ada atau sudah tertinggal dari perubahan terbaru di `src/`, `public/`, `index.html`, `vite.config.ts`, atau `package.json`. Jika perlu, otomatis menjalankan `npm run build`.
-7. **Menjalankan Server Produksi**: Menjalankan `server.ts` dengan `NODE_ENV=production` dan meneruskan sinyal `SIGINT`/`SIGTERM` untuk shutdown yang bersih.
+1. **Verify Node.js**: Ensures Node.js version is at least `v18+`.
+2. **Initialize `.env` and data folders**: Creates `.env` from `.env.example` (if `.env` does not exist) and sets up `./bin/` and `./.ytm-data/`.
+3. **Check and install npm packages**: Verifies that `node_modules` is complete (including `express`, `vite`, `react`, `tsx`, etc.). If anything is missing, it automatically runs `npm ci` / `npm install`.
+4. **Check and download `yt-dlp`**: Verifies `./bin/yt-dlp` or `yt-dlp` in `PATH`. If missing, it automatically downloads the latest official release from GitHub to `./bin/` (choosing the standalone binary if Python is not installed).
+5. **Check and download `ffmpeg`**: Verifies `./bin/ffmpeg` or `ffmpeg` in `PATH`. If missing, it attempts to download the static `ffmpeg` binary for MP3 conversion (optional; audio streaming still works without `ffmpeg`).
+6. **Build production frontend**: Checks whether `dist/index.html` exists and is up to date with changes in `src/`, `public/`, `index.html`, `vite.config.ts`, or `package.json`. If needed, it runs `npm run build`.
+7. **Start production server**: Runs `server.ts` with `NODE_ENV=production` and forwards `SIGINT`/`SIGTERM` signals for clean shutdown.
 
-Jika Anda hanya ingin mengecek dan mengunduh semua kebutuhan tanpa langsung menyalakan server (misalnya saat provisioning awal):
+If you only want to check and download all requirements without starting the server (for example during initial provisioning):
 
 ```bash
 npm run preflight
 ```
 
----
+## 3. Running with PM2 (Recommended for VPS / Server)
 
-## 3. Menjalankan dengan PM2 (Recommended untuk VPS / Server)
-
-### Instalasi PM2 (jika belum ada)
+### Install PM2 (if not installed)
 
 ```bash
 npm install -g pm2
 ```
 
-### Opsi A — Menggunakan `ecosystem.config.cjs` (Direkomendasikan)
+### Option A — Using `ecosystem.config.cjs` (Recommended)
 
-Proyek ini sudah menyertakan konfigurasi PM2 siap pakai (`ecosystem.config.cjs`) dengan mode `fork`, `instances: 1`, `autorestart: true`, batas memori `750M`, dan `NODE_ENV=production`:
+This project already includes a ready-to-use PM2 configuration (`ecosystem.config.cjs`) with `fork` mode, `instances: 1`, `autorestart: true`, a `750M` memory limit, and `NODE_ENV=production`:
 
 ```bash
 pm2 start ecosystem.config.cjs
 ```
 
-### Opsi B — Langsung via Perintah PM2 + `npm start`
+### Option B — Direct PM2 Command with `npm start`
 
 ```bash
 pm2 start npm --name "ytm-player" -- start
 ```
 
-> **Penting:** Tetap gunakan `instances: 1` (fork mode, bukan cluster mode) karena cache stream `yt-dlp`, cookie YouTube lokal (`./.ytm-data/cookies.txt`), dan fallback signing secret berada di memori/storage proses tunggal.
+> **Important:** Keep `instances: 1` (fork mode, not cluster mode) because the stream `yt-dlp` cache, local YouTube cookies (`./.ytm-data/cookies.txt`), and fallback signing secret reside in a single process memory/storage.
 
-### Agar PM2 Otomatis Jalan Setelah Server Reboot
+### Auto-start PM2 After Server Reboot
 
 ```bash
 pm2 save
 pm2 startup
 ```
 
-Jalankan perintah output yang diberikan oleh `pm2 startup` bila diminta di terminal.
+Run the command printed by `pm2 startup` if prompted in the terminal.
 
-### Perintah Monitoring & Pengelolaan PM2
+### PM2 Monitoring & Management Commands
 
 ```bash
-pm2 status                  # Cek status proses
-pm2 logs ytm-player         # Lihat log realtime & proses bootstrap
-pm2 restart ytm-player      # Restart server (otomatis cek ulang requirements & rebuild jika ada update kode)
-pm2 stop ytm-player         # Hentikan server
-pm2 delete ytm-player       # Hapus dari daftar PM2
+pm2 status                  # Check process status
+pm2 logs ytm-player         # View realtime logs and bootstrap output
+pm2 restart ytm-player      # Restart server (automatically re-checks requirements and rebuilds if code changed)
+pm2 stop ytm-player         # Stop the server
+pm2 delete ytm-player       # Remove from PM2 process list
 ```
 
----
+## 4. Environment Configuration (`.env`)
 
-## 4. Konfigurasi Environment (`.env`)
+On first run, `.env` is created from `.env.example`. Adjust the values to match your deployment:
 
-Saat pertama kali dijalankan, `.env` dibuat dari `.env.example`. Sesuaikan nilainya sesuai kebutuhan deployment Anda:
-
-| Variabel | Wajib | Default / Contoh | Keterangan |
+| Variable | Required | Default / Example | Description |
 | :--- | :--- | :--- | :--- |
-| `PORT` | Tidak | `3000` | Port HTTP tempat Express server berjalan (`0.0.0.0:PORT`). |
-| `APP_URL` | Opsional | `https://domain-anda.com` | URL publik aplikasi Anda. |
-| `BILLING_SIGNING_SECRET` | Disarankan (Prod) | string acak >= 16 karakter | Kunci HMAC untuk menandatangani token entitlement `YTM Pro`. Jika kosong, server membuat secret acak sementara per restart (user Pro perlu restore purchase setelah server restart). |
-| `ALLOW_BILLING_PREVIEW` | Opsional | `true` (saat Play belum diset) | Set `"false"` di produksi setelah Google Play Billing aktif agar mode preview checkout dinonaktifkan. |
-| `GOOGLE_PLAY_PACKAGE_NAME` | Untuk Play Billing | `com.example.ytmplayer` | Application ID aplikasi Android / TWA di Google Play Console. |
-| `GOOGLE_PLAY_SHA256_CERT_FINGERPRINTS` | Untuk Play Billing | `AA:BB:CC:...` | SHA-256 fingerprint (pisahkan dengan koma jika lebih dari satu) untuk endpoint verifikasi TWA `/.well-known/assetlinks.json`. |
-| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Untuk Play Billing | JSON / Base64 JSON | Kredensial Service Account Google Cloud yang memiliki izin Android Publisher API (`androidpublisher`) untuk memverifikasi purchase token di server. |
-| `GOOGLE_PLAY_BILLING_SKUS` | Opsional | `ytm_pro_monthly,ytm_pro_yearly,ytm_pro_lifetime` | Daftar SKU produk/langganan Google Play yang terdaftar. |
+| `PORT` | No | `3000` | HTTP port where the Express server runs (`0.0.0.0:PORT`). |
+| `APP_URL` | Optional | `https://your-domain.com` | Public URL of your application. |
+| `BILLING_SIGNING_SECRET` | Recommended (prod) | random string >= 16 chars | HMAC key for signing `YTM Pro` entitlement tokens. If empty, the server generates a temporary random secret per restart (Pro users must restore purchase after server restart). |
+| `ALLOW_BILLING_PREVIEW` | Optional | `true` (if Play not set) | Set `"false"` in production after Google Play Billing is active to disable preview checkout mode. |
+| `GOOGLE_PLAY_PACKAGE_NAME` | For Play Billing | `com.example.ytmplayer` | Android / TWA Application ID in Google Play Console. |
+| `GOOGLE_PLAY_SHA256_CERT_FINGERPRINTS` | For Play Billing | `AA:BB:CC:...` | SHA-256 fingerprint (comma-separated if multiple) for the TWA `/.well-known/assetlinks.json` endpoint. |
+| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | For Play Billing | JSON / Base64 JSON | Google Cloud Service Account credentials with Android Publisher API (`androidpublisher`) permission to verify purchase tokens server-side. |
+| `GOOGLE_PLAY_BILLING_SKUS` | Optional | `ytm_pro_monthly,ytm_pro_yearly,ytm_pro_lifetime` | List of registered Google Play products/subscriptions. |
+| `DOWNLOAD_EXPIRY_DAYS` | No | `14` | Days before a downloaded music file is automatically deleted if not played by the user. |
 
----
+## 5. Overcoming Datacenter IP Restrictions / YouTube Cookies
 
-## 5. Mengatasi Pembatasan IP Datacenter / Cookies YouTube
+If the app runs on a VPS/Cloud with a datacenter IP and YouTube requests *"Sign in to confirm you're not a bot"* verification:
 
-Jika aplikasi dijalankan di VPS/Cloud dengan IP datacenter dan YouTube meminta verifikasi *"Sign in to confirm you're not a bot"*:
+1. Export `cookies.txt` from your browser using a Netscape cookies extension on a logged-in YouTube session.
+2. Open the **Settings** menu in the YTM Player web app, paste the `cookies.txt` contents into the YouTube Cookies section, and save. The server stores it at `./.ytm-data/cookies.txt`.
 
-1. Ekspor `cookies.txt` dari browser Anda menggunakan ekstensi Netscape cookies pada sesi YouTube yang login.
-2. Buka menu **Settings** di web YTM Player, lalu tempel isi `cookies.txt` ke bagian Cookies YouTube dan simpan. Server menyimpannya di `./.ytm-data/cookies.txt`.
+## 6. NPM Scripts Reference
 
----
-
-## 6. Daftar Skrip NPM
-
-| Perintah | Fungsi |
+| Command | Function |
 | :--- | :--- |
-| `npm start` | Cek & instal seluruh requirements, build frontend bila perlu, lalu jalankan server produksi (`NODE_ENV=production`). |
-| `npm run preflight` | Hanya cek/instal requirements dan build `dist/` tanpa menyalakan server (`--check-only`). |
-| `npm run dev` | Menjalankan server Express + Vite dev middleware untuk pengembangan lokal. |
-| `npm run build` | Membangun bundle frontend produksi ke folder `dist/` termasuk Service Worker PWA. |
-| `npm run lint` | Pemeriksaan tipe TypeScript (`tsc --noEmit`). |
-| `npm run clean` | Menghapus folder hasil build `dist/`. |
+| `npm start` | Checks and installs all requirements, builds the frontend if needed, then starts the production server (`NODE_ENV=production`). |
+| `npm run preflight` | Only checks/installs requirements and builds `dist/` without starting the server (`--check-only`). |
+| `npm run dev` | Runs the Express server with Vite dev middleware for local development. |
+| `npm run build` | Builds the production frontend bundle to `dist/`, including the PWA Service Worker. |
+| `npm run lint` | TypeScript type check (`tsc --noEmit`). |
+| `npm run clean` | Removes the build output folder `dist/`. |
 
----
+## 7. Verify After the Server is Running
 
-## 7. Verifikasi Setelah Server Berjalan
-
-Setelah server aktif, Anda dapat memastikan layanan berjalan normal melalui endpoint berikut:
+Once the server is active, confirm normal operation via the following endpoints:
 
 - **Web App**: `http://localhost:3000/`
-- **Health Check**: `GET http://localhost:3000/api/health` → mengembalikan `{ ok: true, ytdlp: true, cookies: ... }`
+- **Health Check**: `GET http://localhost:3000/api/health` → returns `{ ok: true, ytdlp: true, cookies: ... }`
 - **Billing Status**: `GET http://localhost:3000/api/billing/status`
 - **TWA Asset Links**: `GET http://localhost:3000/.well-known/assetlinks.json`

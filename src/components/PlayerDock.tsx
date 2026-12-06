@@ -10,11 +10,10 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
-  Video,
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import type { PlaybackEngineMode, RepeatMode, StageMode, Track } from '../shared/types';
+import type { PlaybackEngineMode, RepeatMode, Track } from '../shared/types';
 import { formatDuration } from '../utils/youtubeUrl';
 import { ArtworkImage } from './ArtworkImage';
 
@@ -32,7 +31,6 @@ interface PlayerDockProps {
   isLiked: boolean;
   queueCount: number;
   engineMode: PlaybackEngineMode;
-  stageMode: StageMode;
   isNowPlayingOpen: boolean;
   isQueueOpen: boolean;
   onTogglePlayPause: () => void;
@@ -47,7 +45,6 @@ interface PlayerDockProps {
   onToggleLike: (track: Track) => void;
   onToggleNowPlaying: () => void;
   onToggleQueue: () => void;
-  onToggleStageMode: () => void;
 }
 
 export function PlayerDock({
@@ -63,7 +60,6 @@ export function PlayerDock({
   isShuffled,
   isLiked,
   queueCount,
-  stageMode,
   isNowPlayingOpen,
   isQueueOpen,
   onTogglePlayPause,
@@ -78,7 +74,6 @@ export function PlayerDock({
   onToggleLike,
   onToggleNowPlaying,
   onToggleQueue,
-  onToggleStageMode,
 }: PlayerDockProps) {
   const effectiveDuration = duration > 0 ? duration : currentTrack?.duration || 0;
   const progressPct =
@@ -234,7 +229,7 @@ export function PlayerDock({
           </div>
         </div>
 
-        {/* Right: Speed, Volume, Video Mode, Queue, Stage */}
+        {/* Right: Speed, Volume, Queue, Stage */}
         <div className="flex items-center justify-end gap-1.5 sm:gap-2 w-1/3">
           <button
             type="button"
@@ -273,18 +268,6 @@ export function PlayerDock({
               className="studio-range w-full h-1"
             />
           </div>
-
-          <button
-            type="button"
-            onClick={onToggleStageMode}
-            aria-label={stageMode === 'video' ? 'Switch to Audio mode' : 'Switch to Video mode'}
-            title={stageMode === 'video' ? 'Audio-only stage' : 'Video stage'}
-            className={`hidden sm:flex p-2 rounded-md transition-colors cursor-pointer ${
-              stageMode === 'video' ? 'text-[#FF2E4C] bg-white/[0.06]' : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            <Video className="w-4 h-4" />
-          </button>
 
           <button
             type="button"

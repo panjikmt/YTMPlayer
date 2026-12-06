@@ -145,6 +145,7 @@ export function createEmptyUserSession(
     queue: [],
     currentIndex: -1,
     autoMixEnabled: true,
+    volume: 100,
     entitlement: null,
   };
 }

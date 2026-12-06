@@ -94,6 +94,31 @@ export function parseYouTubeInput(rawInput: string): ParsedYouTubeInput {
           };
         }
       }
+
+      const listParam = parsed.searchParams.get('list');
+      const vParam = parsed.searchParams.get('v');
+
+      if (listParam && PLAYLIST_ID_REGEX.test(listParam)) {
+        const hasVideo = vParam && VIDEO_ID_REGEX.test(vParam);
+        const normalizedUrl = hasVideo
+          ? `https://www.youtube.com/watch?v=${vParam}&list=${listParam}`
+          : `https://www.youtube.com/playlist?list=${listParam}`;
+
+        return {
+          kind: 'playlist',
+          playlistId: listParam,
+          videoId: hasVideo ? vParam : undefined,
+          normalizedUrl,
+        };
+      }
+
+      if (vParam && VIDEO_ID_REGEX.test(vParam)) {
+        return {
+          kind: 'single',
+          videoId: vParam,
+          normalizedUrl: `https://www.youtube.com/watch?v=${vParam}`,
+        };
+      }
     } catch {
       // Fall back to search
     }

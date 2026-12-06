@@ -1,8 +1,13 @@
-import { useState } from 'react';
-import { Crown, Moon, Radio, ShieldCheck, Sliders, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Crown, Moon, Radio, ShieldCheck, Sliders, X, Trash2 } from 'lucide-react';
 import { EQ_FREQUENCIES, EQ_PRESETS } from '../shared/types';
 import type { SleepTimerMode } from '../hooks/useAudioPlayer';
 import { PWAInstallButton } from './PWAInstallButton';
+import {
+  clearAllCache,
+  listCachedTracks,
+  getCacheStats,
+} from '../utils/localCache';
 
 interface SettingsEqModalProps {
   isOpen: boolean;
@@ -32,6 +37,25 @@ export function SettingsEqModal({
   onOpenBilling,
 }: SettingsEqModalProps) {
   if (!isOpen) return null;
+
+  const [cacheLoading, setCacheLoading] = useState(false);
+  const [cacheCount, setCacheCount] = useState(0);
+  const { maxFiles } = getCacheStats();
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const tracks = await listCachedTracks();
+        if (!cancelled) setCacheCount(tracks.length);
+      } catch {
+        // ignore
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const formatFreq = (hz: number) => (hz >= 1000 ? `${hz / 1000}k` : `${hz}`);
 
@@ -225,6 +249,45 @@ export function SettingsEqModal({
             >
               <Crown className="w-3.5 h-3.5" />
               <span>{isPro ? 'Manage Pro Plan' : 'Upgrade to Pro'}</span>
+            </button>
+          </div>
+        </section>
+
+        {/* Local Cache */}
+        <section className="rounded-xl border border-white/[0.08] bg-[#0A0B0E] p-4 space-y-3">
+          <div className="flex items-center gap-2">
+            <Trash2 className="w-4 h-4 text-[#FF2E4C]" />
+            <h3 className="text-sm font-display font-semibold text-white">Local Audio Cache</h3>
+          </div>
+          <p className="text-xs text-zinc-400 leading-relaxed">
+            Tracks are saved to browser cache for instant playback (no server stream). Max {maxFiles}
+            files; oldest unplayed files are removed automatically.
+          </p>
+          <div className="flex items-center gap-2 text-xs">
+            <span className="font-mono-tabular text-zinc-300">
+              {cacheCount} / {maxFiles} files cached
+            </span>
+            <button
+              type="button"
+              disabled={cacheLoading}
+              onClick={async () => {
+                setCacheLoading(true);
+                try {
+                  await clearAllCache();
+                  setCacheCount(0);
+                } finally {
+                  setCacheLoading(false);
+                }
+              }}
+              className={`h-8 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 ${
+                cacheLoading
+                  ? 'border-[#FF2E4C]/50 bg-[#FF2E4C]/15 text-white animate-pulse'
+                  : cacheCount > 0
+                    ? 'border-white/[0.1] bg-white/[0.04] text-zinc-300 hover:text-white hover:bg-white/[0.08]'
+                    : 'border-white/[0.06] text-zinc-500'
+              }`}
+            >
+              {cacheLoading ? 'Menghapus...' : 'Clear Local Cache'}
             </button>
           </div>
         </section>

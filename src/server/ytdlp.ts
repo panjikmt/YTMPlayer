@@ -540,7 +540,7 @@ export async function getStreamInfo(videoId: string): Promise<StreamInfoResponse
   }
 }
 
-async function downloadStreamToLocal(videoId: string): Promise<string> {
+export async function downloadStreamToLocal(videoId: string): Promise<string> {
   const cached = localStreamCache.get(videoId);
   if (cached && cached.expiresAt > Date.now() && fs.existsSync(cached.filePath)) {
     return cached.filePath;
@@ -591,14 +591,9 @@ export async function proxyAudioStream(
     return;
   }
 
-  // 1. Serve from local cache if available
-  const localCached = localStreamCache.get(videoId);
-  if (localCached && fs.existsSync(localCached.filePath)) {
-    recordDownloadPlay(videoId);
-    return serveLocalFile(res, localCached.filePath, 'audio/mp4', req.headers.range);
-  }
-
-  // 2. Try direct proxy with cookies (works when cookies.txt is configured)
+  // 1. Try direct proxy stream from in-memory cache server first (no local disk download).
+  // This streams the YouTube audio URL directly through /api/stream/:videoId without
+  // saving to the device, so next/previous playback starts from the cache server.
   let cached = streamCache.get(videoId);
   if (!cached || cached.expiresAt <= Date.now()) {
     const info = await getStreamInfo(videoId);
@@ -626,8 +621,15 @@ export async function proxyAudioStream(
         return pipeUpstreamResponse(res, req, upstream, cached.mimeType);
       }
     } catch {
-      // fall through to yt-dlp stream download
+      // fall through to local cache / yt-dlp stream download below
     }
+  }
+
+  // 2. Serve from local disk cache if available (fallback when direct proxy is not possible)
+  const localCached = localStreamCache.get(videoId);
+  if (localCached && fs.existsSync(localCached.filePath)) {
+    recordDownloadPlay(videoId);
+    return serveLocalFile(res, localCached.filePath, 'audio/mp4', req.headers.range);
   }
 
   // 3. Stream while downloading via yt-dlp stdout (no waiting for full download)
@@ -723,13 +725,35 @@ function streamYtDlpDownload(
       res.setHeader('Accept-Ranges', 'bytes');
       res.setHeader('Cache-Control', 'no-store');
 
+      // Gracefully handle client disconnect / stream write errors so server never crashes.
+      res.on('error', () => {
+        try {
+          child.kill('SIGKILL');
+        } catch {
+          // ignore
+        }
+        try {
+          writeStream.end();
+        } catch {
+          // ignore
+        }
+        if (!settled) {
+          settled = true;
+          resolve();
+        }
+      });
+
       const writeStream = fs.createWriteStream(tempFile);
       let settled = false;
 
       child.stdout.on('data', (chunk) => {
         writeStream.write(chunk);
         if (!res.writableEnded) {
-          res.write(chunk);
+          try {
+            res.write(chunk);
+          } catch {
+            // Response already ended (client disconnected). Stop writing.
+          }
         }
       });
 

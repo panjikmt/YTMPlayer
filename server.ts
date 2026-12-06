@@ -15,6 +15,7 @@ import {
   resolveYouTubeUrl,
   saveCookiesContent,
   searchYouTube,
+  downloadStreamToLocal,
 } from './src/server/ytdlp';
 import {
   buildDigitalAssetLinks,
@@ -26,7 +27,7 @@ import {
 import { startDownloadCleanupScheduler, stopDownloadCleanupScheduler } from './src/server/downloadCleanup';
 import type { ProPlanId } from './src/shared/types';
 
-const PORT = Number(process.env.PORT) || 3000;
+const PORT = Number(process.env.PORT) || 8791;
 
 async function startServer() {
   const app = express();
@@ -167,6 +168,19 @@ async function startServer() {
     }
   });
 
+  // Download and cache a track locally via yt-dlp before playback.
+  // Ensures the file exists on disk so /api/stream/:videoId serves from cache.
+  app.get('/api/stream-cache/:videoId', async (req, res) => {
+    try {
+      const filePath = await downloadStreamToLocal(req.params.videoId);
+      res.json({ ok: true, filePath });
+    } catch (err) {
+      if (!res.headersSent) {
+        res.status(500).json({ error: err instanceof Error ? err.message : 'Cache download error' });
+      }
+    }
+  });
+
   app.get('/api/download/:videoId', async (req, res) => {
     const format = req.query.format === 'mp3' ? 'mp3' : 'm4a';
     const title = typeof req.query.title === 'string' ? req.query.title : req.params.videoId;
@@ -285,7 +299,7 @@ async function startServer() {
   }
 
   const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`YTM Player server running on http://0.0.0.0:${PORT}`);
+    console.log(`YTM Player server running on http://0.0.0.0:${PORT} (NODE_ENV=${process.env.NODE_ENV || 'development'})`);
   });
 
   // Start download expiry cleanup scheduler (default 14 days via DOWNLOAD_EXPIRY_DAYS)
@@ -303,8 +317,16 @@ async function startServer() {
     setTimeout(() => process.exit(0), 4000).unref();
   };
 
-  process.on('SIGINT', () => shutdown('SIGINT'));
-  process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+
+// Safety net: never crash the server on unhandled stream/write errors (e.g. client disconnect).
+process.on('uncaughtException', (err) => {
+  console.error('Uncaught exception:', err instanceof Error ? err.message : err);
+});
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled rejection:', reason instanceof Error ? reason.message : String(reason));
+});
 }
 
 startServer().catch((err) => {

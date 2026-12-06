@@ -23,7 +23,7 @@ interface SearchViewProps {
   onQuickSearch: (query: string) => void;
 }
 
-type SearchFilter = 'all' | 'tracks' | 'live';
+type SearchFilter = 'all' | 'tracks';
 
 export function SearchView({
   query,
@@ -46,10 +46,15 @@ export function SearchView({
 }: SearchViewProps) {
   const [filter, setFilter] = useState<SearchFilter>('all');
 
+  const MAX_SEARCH_DURATION_SEC = 30 * 60;
+
   const filteredTracks = useMemo(() => {
-    if (filter === 'live') return tracks.filter((t) => t.isLive);
-    if (filter === 'tracks') return tracks.filter((t) => !t.isLive);
-    return tracks;
+    return tracks.filter((t) => {
+      if (t.isLive) return false;
+      if (t.duration !== null && t.duration > MAX_SEARCH_DURATION_SEC) return false;
+      if (filter === 'tracks') return !t.isLive;
+      return true;
+    });
   }, [filter, tracks]);
 
   if (isLoading) {
@@ -124,7 +129,6 @@ export function SearchView({
               [
                 ['all', 'All'],
                 ['tracks', 'Tracks'],
-                ['live', 'Live'],
               ] as const
             ).map(([key, label]) => (
               <button
