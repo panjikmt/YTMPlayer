@@ -1,4 +1,12 @@
 node_modules/
+build/
 dist/
-.bin/
+coverage/
+.DS_Store
 *.log
+.env*
+!.env.example
+.ytm-data/
+bin/
+
+/.aistudio

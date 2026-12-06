@@ -1,0 +1,6 @@
+{
+  "name": "YTM Player",
+  "description": "Real-time YouTube & yt-dlp music player with background play, auto-read playlists, single link resolution, music search, synced lyrics, and studio equalizer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

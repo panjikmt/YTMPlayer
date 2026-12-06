@@ -1,7 +1,0 @@
-node_modules
-dist
-.bin
-*.log
-ytm-player.ps1
-ytm-player.sh
-ytmctl.mjs
