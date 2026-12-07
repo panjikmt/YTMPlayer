@@ -17,6 +17,7 @@ import {
   listCachedTracks,
   clearAllCache,
   updateLastPlayed,
+  removeCachedTrack,
   getCacheStats,
   AUTO_DOWNLOAD_LIMIT,
 } from '../utils/localCache';
@@ -305,32 +306,55 @@ export function useAudioPlayer({
       audio.playbackRate = playbackRateRef.current;
 
       // Phase 1: Check local cache — if cached, play immediately from IndexedDB blob.
+      // Jika gagal memuat cache (blob rusak/ERR_REQUEST_RANGE_NOT_SATISFIABLE),
+      // hapus entri cache yang bermuatan dan lanjutkan ke Phase 2 untuk memuat ulang dari server.
+      let cacheLoadFailed = false;
       const cached = await getCachedTrack(track.id);
       if (cached) {
-        const blobUrl = URL.createObjectURL(cached.blob);
-        cachedBlobUrlsRef.current[track.id] = blobUrl;
-        audio.src = blobUrl;
-        if (startAt > 0) {
-          audio.currentTime = startAt;
-        }
+        if (!cached.blob || cached.blob.size === 0) {
+          cacheLoadFailed = true;
+          try {
+            await removeCachedTrack(track.id);
+          } catch {
+            // ignore
+          }
+        } else {
+          const blobUrl = URL.createObjectURL(cached.blob);
+          cachedBlobUrlsRef.current[track.id] = blobUrl;
+          audio.src = blobUrl;
+          if (startAt > 0) {
+            audio.currentTime = startAt;
+          }
 
-        await updateLastPlayed(track.id);
+          await updateLastPlayed(track.id);
 
-        try {
-          await audio.play();
-          setIsPlaying(true);
-          setIsBuffering(false);
-          setDuration(track.duration ?? 0);
-          return;
-        } catch {
-          setIsBuffering(false);
-          setIsPlaying(false);
-          setPlayerError('Gagal memutar track dari cache. Coba lagi.');
-          return;
+          try {
+            await audio.play();
+            setIsPlaying(true);
+            setIsBuffering(false);
+            setDuration(track.duration ?? 0);
+            return;
+          } catch {
+            cacheLoadFailed = true;
+            audio.pause();
+            audio.removeAttribute('src');
+            audio.load();
+            try {
+              URL.revokeObjectURL(blobUrl);
+            } catch {
+              // ignore
+            }
+            delete cachedBlobUrlsRef.current[track.id];
+            try {
+              await removeCachedTrack(track.id);
+            } catch {
+              // ignore
+            }
+          }
         }
       }
 
-      // Phase 2: Not cached — fetch stream info, download to local cache, then play.
+      // Phase 2: Not cached (or cache load failed) — fetch stream info, download to local cache, then play.
       try {
         const res = await fetch(`/api/stream-info/${encodeURIComponent(track.id)}`);
         const info = (await res.json()) as StreamInfoResponse;
