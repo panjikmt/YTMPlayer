@@ -427,7 +427,7 @@ export function useAudioPlayer({
       seedTrack: Track,
       replaceUpcoming: boolean,
       historyTracks: Track[] = [],
-      limit = 20
+      limit = 19
     ) => {
       const reqId = ++autoMixRequestIdRef.current;
       setIsAutoMixLoading(true);
@@ -793,7 +793,15 @@ export function useAudioPlayer({
 
   // Queue Actions
   const playTrackNow = useCallback(
-    (track: Track) => {
+    (track: Track, replacePlaylist = false) => {
+      if (replacePlaylist) {
+        setIsShuffled(false);
+        setQueue([track]);
+        setCurrentIndex(0);
+        void loadAndPlayTrack(track, 0, 'song');
+        void fetchAndAppendAutoMix(track, true);
+        return;
+      }
       const existingIdx = queueRef.current.findIndex((t) => t.id === track.id);
       if (existingIdx !== -1) {
         setCurrentIndex(existingIdx);
@@ -812,7 +820,7 @@ export function useAudioPlayer({
       setCurrentIndex(insertAt);
       void loadAndPlayTrack(track, 0, 'song');
     },
-    [loadAndPlayTrack]
+    [loadAndPlayTrack, fetchAndAppendAutoMix]
   );
 
   const startRelatedMix = useCallback(

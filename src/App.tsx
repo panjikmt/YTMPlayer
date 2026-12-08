@@ -454,7 +454,7 @@ export default function App() {
               currentTrackId={player.currentTrack?.id}
               isPlaying={player.isPlaying}
               likedIds={likedIds}
-              onPlayTrack={player.playTrackNow}
+              onPlayTrack={(t) => player.playTrackNow(t, true)}
               onStartMix={handleStartMix}
               onPlayAll={(tracks) => player.playTrackList(tracks, 0)}
               onAddAllToQueue={(tracks) => {
@@ -542,7 +542,7 @@ export default function App() {
               }}
               onRemoveFromPlaylist={removeTrackFromPlaylist}
               onClearHistory={clearPlayHistory}
-              onPlayTrack={player.playTrackNow}
+              onPlayTrack={(t) => player.playTrackNow(t, true)}
               onStartMix={handleStartMix}
               onPlayTrackList={(tracks, idx, shuffle) => player.playTrackList(tracks, idx, shuffle)}
               onTogglePlayPause={player.togglePlayPause}
